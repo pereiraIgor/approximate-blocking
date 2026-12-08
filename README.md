@@ -1,26 +1,85 @@
-# Approximate Blocking
-This is one of the artifacts that accompany the manuscript:
+# Approximate Blocking Experiments
 
-"A Suite of Efficient Randomized Algorithms for Streaming Record Linkage", 
+This repository contains the Python implementations and shell scripts for the experiments described in *Managing In-Memory Entity Blocks in a Streaming Context*.
 
-co-authored by D. Karapiperis (IHU), C. Tjortjis (IHU), and V. Verykios (HOU).
+## Requirements
 
-The other atifact can be found at [here](https://github.com/dimkar121/ExpBlock).
+- Python 3.10 or newer
+- Linux/macOS shell for the scripts
+- `uv` is optional, but the provided scripts use `uv run`
 
-## Abstract
-Organizations leverage massive volumes of information and new types of data to generate unprecedented insights and improve their outcomes. 
-Correctly identifying duplicate records that represent the same entity, such as user, customer, patient and so on, a process commonly known as record linkage, can improve service levels, accelerate sales, or elevate healthcare decision support. 
-Towards this direction, blocking methods are used with the aim to group matching records in the same block using a combination of their attributes as blocking keys. 
-This paper introduces a suite of randomized algorithms specifically crafted for streaming record linkage settings. Using a bounded in-memory data structure, in terms of the number of blocks and positions within each block, 
-our algorithms guarantee that the most frequently accessed and the most recently used blocks remain in main memory and, additionally, the records within a block are renewed on a rolling basis. 
-The operation of our algorithms rely on simple random choices, instead of utilizing cumbersome sorting data structures, 
-which ensure that the probability of inactive blocks and older records to remain in main memory decays in order to free space for more promising blocks and fresher records, respectively. 
-We also introduce an algorithm that performs approximate blocking to tackle the problem of misspellings and typos present in the blocking keys. 
-The experimental evaluation showcases that our proposed algorithms scale efficiently to data streams by providing certain accuracy guarantees.
+Create the environment and install dependencies:
 
+```bash
+python -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+```
 
-## Running the artifact
-The source has been tested with Python version 3.8
-- Clone the repo
-- The `requirements.txt` file lists all Python modules that the source file `SCD.py` depends on. These modules can be installed using:
-  `pip3 install -r requirements.txt`.
+The scripts require a dataset directory at `datasets/`. It must contain the DBLP/Scholar, NC Voter, and MusicBrainz files used by the selected experiments.
+
+## Repository layout
+
+- `experiments/`: Python experiment implementations
+- `datasets/`: input datasets and ground-truth files
+- `scripts/`: executable shell workflows
+- `results/`: all CSV and log output
+- `requirements.txt`: Python dependencies
+
+## Run an experiment directly
+
+Run every command from the repository root:
+
+```bash
+python experiments/baseline.py --dataset-type dblp --repeticoes 10 --seed 20260907 --saida-csv results/baseline-dblp.csv
+python experiments/experiment_1_varying_entity_evictions.py --dataset-type dblp --repeticoes 4 --seed 20260907 --elementos-para-descarte 100 --saida-csv results/time_discard-dblp.csv
+python experiments/experiment_5_progressive_offsets.py --dataset-type ncvoter --repeticoes 3 --seed 20260907 --saida-csv results/different_offsets-ncvoter.csv
+python experiments/experiment_4_entity_lifetime.py --dataset-type dblp --estrategia bloco --tamanho-bloco 1000
+```
+
+Use `-h` with any Python script to see its complete command-line options.
+
+## Run the shell workflows
+
+```bash
+bash scripts/run_baseline.sh
+bash scripts/run_experiment_1_entity_evictions.sh
+bash scripts/run_experiment_2_entity_eviction.sh
+bash scripts/run_experiment_3_global_eviction.sh
+bash scripts/run_experiment_4_entity_lifetime.sh
+bash scripts/run_experiment_5_progressive_offsets.sh
+bash scripts/run_experiment_6_no_eviction.sh
+```
+
+Environment variables can tune the workflows:
+
+- `REPETICOES`: number of replicas
+- `SEED`: initial random seed
+- `TAMANHO_BLOCO`: block size
+- `SAIDA_DIR`: custom results subdirectory
+- `LOG_ARQUIVO`: custom log path
+
+Example:
+
+```bash
+REPETICOES=2 SEED=20260907 bash scripts/run_baseline.sh
+```
+
+## Experiment mapping
+
+1. `experiment_1_varying_entity_evictions.py`: varying the number of entity evictions
+2. `experiment_2_entity_eviction_and_block_eviction.py`: entity eviction and block eviction techniques
+3. `experiment_3_global_eviction.py`: global eviction technique
+4. `experiment_4_entity_lifetime.py`: entity lifetime in blocks
+5. `experiment_5_progressive_offsets.py`: progressive offsets
+6. `experiment_6_no_eviction.py`: impact of the absence of eviction techniques
+
+`baseline.py` provides the baseline execution. `legacy_discard.py` is retained as a legacy implementation and is not part of the six renamed experiments.
+
+## Output
+
+CSV files and logs are stored under `results/` by default. Do not run experiments from inside `experiments/`; use the repository root or the provided shell scripts.
+
+## Related artifact
+
+The ExpBlock artifact associated with the related work is available at https://github.com/dimkar121/ExpBlock.
